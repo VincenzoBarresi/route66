@@ -64,6 +64,17 @@ details summary{cursor:pointer;padding:2px}
 #gate .logo{margin:0 auto 12px;width:64px;height:64px;font-size:26px;border-radius:18px}#gate h1{margin:0 0 4px;font-size:28px;letter-spacing:-.5px}
 #gate .fld{margin:14px 0 8px;text-align:center;font-size:17px;padding:13px}#gate .err{color:var(--acc);font-size:13px;min-height:18px}
 #gate label.rm{display:flex;gap:8px;justify-content:center;align-items:center;font-size:13px;color:var(--tx2);margin:6px 0 14px}
+
+.ph{display:flex;gap:6px;overflow-x:auto;padding-top:8px;touch-action:pan-x;scrollbar-width:none}.ph::-webkit-scrollbar{display:none}
+.ph img,.ph .add{flex:none;width:76px;height:76px;border-radius:12px;object-fit:cover;background:var(--fld);cursor:pointer}
+.ph .add{display:grid;place-items:center;font-size:12px;font-weight:600;color:var(--tx2);text-align:center;border:1.5px dashed var(--tx2)}
+#lb{position:fixed;inset:0;z-index:3000;background:rgba(0,0,0,.92);display:none;flex-direction:column}#lb.on{display:flex}
+#lb img{flex:1;min-height:0;object-fit:contain;width:100%}#lb .bar{display:flex;gap:8px;justify-content:center;padding:12px 12px calc(12px + env(safe-area-inset-bottom))}
+#lb .bar a,#lb .bar button{color:#fff;background:rgba(255,255,255,.16);border:0;border-radius:999px;padding:10px 16px;font:600 14px -apple-system,sans-serif;text-decoration:none;cursor:pointer}
+#lb .cap{color:#ccc;text-align:center;font-size:13px;padding-top:calc(env(safe-area-inset-top) + 12px)}
+.seg{overflow-x:auto;scrollbar-width:none}.seg button{flex:none;padding:7px 12px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+textarea.fld{min-height:110px;resize:vertical;font-size:16px}
 @media(max-width:899px){
  #sheet{left:0;right:0;bottom:var(--tb,64px);height:50vh;border-radius:24px 24px 0 0;border-bottom:0;transition:height .32s cubic-bezier(.2,.9,.25,1)}
  #sheet.drag{transition:none}
@@ -88,13 +99,14 @@ details summary{cursor:pointer;padding:2px}
 <nav id="tabs" class="glass"></nav>
 <div id="toast" class="glass"></div>
 <div id="gate"><div class="box glass" id="gbox"></div></div>
+<div id="lb"><div class="cap" id="lbc"></div><img id="lbi" alt=""><div class="bar"><a id="lbd" download="foto.jpg">⬇ Scarica</a><button onclick="lbDel()">🗑 Elimina</button><button onclick="lbClose()">Chiudi</button></div></div>
 <input type="file" id="imp" hidden accept=".json,application/json" onchange="doImp(this)">
 <script>
 const K='route66_v1',KR='route66_route',KP='route66_pass',DB='tripdata';
 const DEF={rate:0.92,people:['Vincenzo','Giorgio','Marco','Toto'],
 stops:[['Chicago, IL',41.8789,-87.6359],['Springfield, IL',39.7817,-89.6501],['St. Louis, MO',38.627,-90.1994],['Tulsa, OK',36.154,-95.9928],['Oklahoma City, OK',35.4676,-97.5164],['Amarillo, TX',35.222,-101.8313],['Santa Fe, NM',35.687,-105.9378],['Albuquerque, NM',35.0844,-106.6504],['Flagstaff, AZ',35.1983,-111.6513],['Kingman, AZ',35.1894,-114.053],['Barstow, CA',34.8958,-117.0173],['Santa Monica, CA',34.0103,-118.4962]].map((s,i)=>({id:i+1,name:s[0],lat:s[1],lng:s[2],arrive:'',nights:1,notes:''})),
 moves:[{id:1,type:'Volo',from:'Roma FCO',to:'Chicago ORD',date:'',detail:'',cost:0,cur:'EUR',paidBy:'Vincenzo'},{id:2,type:'Auto a noleggio',from:'Chicago',to:'Los Angeles',date:'',detail:'drop-off fee!',cost:0,cur:'USD',paidBy:'Vincenzo'}],
-hotels:[],expenses:[],
+hotels:[],expenses:[],food:[],
 check:['Passaporto valido','ESTA approvato','Patente + patente internazionale','Assicurazione sanitaria viaggio','Carta di credito (deposito auto)','eSIM / roaming dati','Mappe offline scaricate'].map(t=>({t,done:false}))};
 const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
 let S=JSON.parse(ls.get(K)||'null')||JSON.parse(JSON.stringify(DEF));
@@ -109,7 +121,7 @@ const P_SLC=['Salt Lake City, UT',40.7608,-111.891],P_YEL=['Parco nazionale di Y
 const SEED=[{id:'slc1',name:'Anello Yellowstone da Salt Lake City',by:'',stops:mk('slc1',[P_SLC,P_YEL,P_JH,P_SLC,[...P_CAN.slice(0,3),'Tappa D: dalla mappa sembra la zona Canyonlands/Moab, da verificare'],P_LV,P_LA])},
  {id:'yel2',name:'Da Yellowstone a Los Angeles',by:'',stops:mk('yel2',[P_YEL,P_JH,P_SLC,P_CAN,P_LV,P_LA])}];
 function migrate(o){if(!o.itins){o.itins=[{id:'r66',name:'Route 66 classica',by:'Vincenzo',stops:o.stops||[]}];delete o.stops}
- SEED.forEach(t=>{if(!o.itins.some(i=>i.id==t.id))o.itins.push(clone(t))});o.people=o.people||[];const RN={'Amico 1':'Giorgio','Amico 2':'Marco','Amico 3':'Toto'},rn=x=>RN[x]||x;
+ SEED.forEach(t=>{if(!o.itins.some(i=>i.id==t.id))o.itins.push(clone(t))});o.food=o.food||[];o.people=o.people||[];const RN={'Amico 1':'Giorgio','Amico 2':'Marco','Amico 3':'Toto'},rn=x=>RN[x]||x;
  o.people=o.people.map(rn);['Giorgio','Marco','Toto'].forEach(p=>{if(o.people.length<4&&!o.people.includes(p))o.people.push(p)});
  ['moves','hotels','expenses'].forEach(k=>(o[k]||[]).forEach(x=>x.paidBy=rn(x.paidBy)));o.itins.forEach(t=>t.by=rn(t.by));return o}
 S=migrate(S);let ACT=ls.get('route66_act')||'r66';
@@ -159,7 +171,7 @@ function mArr(b=[],l=[],r=[]){const B=new Map(b.map(x=>[x.id,x])),Lm=new Map(l.m
  const ids=[...new Set(l.map(x=>x.id).join()!==b.map(x=>x.id).join()?[...l.map(x=>x.id),...r.map(x=>x.id)]:[...r.map(x=>x.id),...l.map(x=>x.id)])],out=[];
  for(const id of ids){const lb=B.get(id),li=Lm.get(id),ri=R.get(id);if(li&&j(li)!==j(lb)){out.push(li);continue}if(!li&&lb)continue;if(ri)out.push(ri)}return out}
 const mVal=(b,l,r)=>JSON.stringify(l)!==JSON.stringify(b)?l:r;
-function merge(b,l,r){const o={...r};['rate','people','check'].forEach(k=>o[k]=mVal(b[k],l[k],r[k]));['itins','moves','hotels','expenses'].forEach(k=>o[k]=mArr(b[k],l[k],r[k]));return o}
+function merge(b,l,r){const o={...r};['rate','people','check'].forEach(k=>o[k]=mVal(b[k],l[k],r[k]));['itins','moves','hotels','expenses','food'].forEach(k=>o[k]=mArr(b[k],l[k],r[k]));return o}
 let ST='off';function status(s,m){ST=s;const d=document.getElementById('dot');d.style.background={off:'#8e8e93',wait:'#ffd60a',live:'#30d158',err:'#ff453a'}[s];d.title={off:'Solo su questo dispositivo',wait:'Sincronizzazione…',live:'Sincronizzato',err:'Errore: '+m}[s];if(s=='err')toast('⚠️ '+m)}
 const editing=()=>{const a=document.activeElement;return a&&document.getElementById('view').contains(a)&&/INPUT|SELECT|TEXTAREA/.test(a.tagName)};
 document.addEventListener('focusout',()=>setTimeout(()=>{if(pending&&!editing()){pending=false;draw()}},60));
@@ -209,8 +221,70 @@ function skyUrl(r){const a=iata(r.from),b=iata(r.to),n=S.people.length||1;
 const ext=(u,t,c)=>`<a class="pill ${c||''}" href="${esc(u)}" target="_blank" rel="noopener">${t}</a>`;
 function hotelsOf(st){return S.hotels.map((h,i)=>[h,i]).filter(([h])=>h.stop!=null&&h.stop!==''&&h.stop==st.id)}
 function stopX(r){const hs=hotelsOf(r),co=addD(r.arrive,r.nights);
- return `<div class="hot"><b>🏨 Hotel</b>${hs.length?hs.map(([h,i])=>`<div class="h"><a href="#" onclick="openHotel(${i});return false">${esc(h.name||'Hotel senza nome')} ›</a><span class="muted">${h.checkin?h.checkin.slice(5).split('-').reverse().join('/'):''}${h.checkout?' → '+h.checkout.slice(5).split('-').reverse().join('/'):''}${okUrl(h.link)?` · <a href="${esc(h.link)}" target="_blank" rel="noopener">apri ↗</a>`:''}</span></div>`).join(''):'<div class="muted" style="padding-top:4px">Nessun hotel ancora prenotato qui</div>'}
+ return photoBlock(r)+foodBlock(r)+`<div class="hot"><b>🏨 Hotel</b>${hs.length?hs.map(([h,i])=>`<div class="h"><a href="#" onclick="openHotel(${i});return false">${esc(h.name||'Hotel senza nome')} ›</a><span class="muted">${h.checkin?h.checkin.slice(5).split('-').reverse().join('/'):''}${h.checkout?' → '+h.checkout.slice(5).split('-').reverse().join('/'):''}${okUrl(h.link)?` · <a href="${esc(h.link)}" target="_blank" rel="noopener">apri ↗</a>`:''}</span></div>`).join(''):'<div class="muted" style="padding-top:4px">Nessun hotel ancora prenotato qui</div>'}
  <div class="pills">${hs.length?`<button class="pill" style="background:var(--acc);color:#fff" onclick="openHotel(${hs[0][1]})">🏨 Apri scheda hotel${hs.length>1?' ('+hs.length+')':''}</button>`:''}<button class="pill" onclick="addHotelAt('${r.id}')">＋ Hotel qui</button>${ext(bookingUrl(r.name,r.arrive,co),'Cerca su Booking ↗','b')}</div></div>`}
+function foodX(r){const st=S.itins.flatMap(t=>t.stops).find(x=>x.id==r.stop);
+ return `<div class="pills">${okUrl(r.link)?ext(r.link,'Apri link ↗'):''}${r.name?ext('https://www.google.com/maps/search/'+enc2(r.name+(st?' '+st.name:'')),'Mappa ↗'):''}</div>`}
+function foodBlock(r){const fs=S.food.map((f,i)=>[f,i]).filter(([f])=>f.stop==r.id);
+ return `<div class="hot"><b>🍔 Ristoranti & diner</b>${fs.length?fs.map(([f,i])=>`<div class="h"><a href="#" onclick="openItem('Ristoranti',${i});return false">${esc(f.name||'Senza nome')} ›</a><span class="muted">${esc(f.type||'')}${f.rating?' · '+'★'.repeat(f.rating):''}${f.state=='done'?' · ✅':''}</span></div>`).join(''):'<div class="muted" style="padding-top:4px">Nessun locale ancora</div>'}
+ <div class="pills"><button class="pill" onclick="addFoodAt('${r.id}')">＋ Aggiungi locale</button>${ext('https://www.google.com/maps/search/'+enc2('diner '+r.name),'Diner vicini ↗')}</div></div>`}
+function photoBlock(r){const ps=r.photos||[];
+ return `<div class="hot"><b>📷 Foto${ps.length?' ('+ps.length+')':''}</b><div class="ph">${ps.map(p=>`<img data-ph="${p.id}" alt="" onclick="lbOpen('${r.id}','${p.id}')">`).join('')}
+ <label class="add">＋<br>Foto<input type="file" accept="image/*" multiple hidden onchange="upPhotos('${r.id}',this)"></label></div>${KEY?'':'<div class="muted" style="padding-top:6px">Le foto si salvano su GitHub: serve la sync attiva (Altro → Condivisione).</div>'}</div>`}
+function addFoodAt(id){S.food.push({id:nid(),name:'',type:'Diner',stop:id,state:'todo',by:S.people[0]});save();openItem('Ristoranti',S.food.length-1)}
+function openItem(t,i){go(t);setTimeout(()=>{const el=document.querySelectorAll('#view .item')[i];if(el){el.scrollIntoView({behavior:'smooth',block:'start'});el.style.boxShadow='0 0 0 2px var(--acc)';setTimeout(()=>el.style.boxShadow='',1600)}},60)}
+
+/* ---------- foto: ridimensionate, cifrate e salvate nel ramo tripdata ---------- */
+const PH=new Map();
+async function encB(key,buf){const iv=crypto.getRandomValues(new Uint8Array(12));return {iv:b64(iv),ct:b64(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,buf))}}
+async function decB(key,o){return crypto.subtle.decrypt({name:'AES-GCM',iv:ub(o.iv)},key,ub(o.ct))}
+function resize(file,max,q){return new Promise((ok,ko)=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{const k=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?ok(b):ko(new Error('Formato non supportato')),'image/jpeg',q)};img.onerror=()=>ko(new Error('Immagine non leggibile (HEIC? prova a condividerla come JPEG)'));img.src=u})}
+async function putBin(path,blob){const o=await encB(KEY,await blob.arrayBuffer());return gh('/contents/'+path,{method:'PUT',body:JSON.stringify({message:'photo '+path,content:btoa(JSON.stringify(o)),branch:DB})})}
+async function upPhotos(stopId,inp){const files=[...inp.files];inp.value='';if(!KEY)return toast('📷 Attiva prima la sync GitHub (Altro → Condivisione)');
+ const st=IT().stops.find(x=>x.id==stopId);if(!st)return;let n=0;
+ for(const f of files){try{toast(`⏳ Carico foto ${++n}/${files.length}…`);const id=nid(),full=await resize(f,1600,.82),th=await resize(f,320,.7);
+  await putBin('photos/'+id+'.json',full);await putBin('photos/'+id+'_t.json',th);PH.set(id+'_t',URL.createObjectURL(th));
+  (st.photos=st.photos||[]).push({id,by:'',ts:Date.now()});save();draw()}catch(e){toast('⚠️ '+e.message)}}
+ toast('✅ Foto salvate')}
+async function getPh(key){if(PH.has(key))return PH.get(key);const f=await gh('/contents/photos/'+key+'.json?ref='+DB);if(!f)return null;
+ let raw=f.content;if(!raw){const r=await fetch(f.download_url+'',{cache:'no-store'});raw=null;var j=await r.json()}const o=j||JSON.parse(atob(raw.replace(/\n/g,'')));
+ const u=URL.createObjectURL(new Blob([await decB(KEY,o)],{type:'image/jpeg'}));PH.set(key,u);return u}
+function loadThumbs(){if(!KEY)return;document.querySelectorAll('img[data-ph]').forEach(async im=>{try{const u=await getPh(im.dataset.ph+'_t');if(u)im.src=u}catch(e){}})}
+let LB=null;async function lbOpen(sid,pid){LB={sid,pid};const st=S.itins.flatMap(t=>t.stops).find(x=>x.id==sid);document.getElementById('lbc').textContent=st?st.name:'';
+ const i=document.getElementById('lbi');i.src=PH.get(pid+'_t')||'';document.getElementById('lb').className='on';
+ try{const u=await getPh(pid);if(u&&LB&&LB.pid==pid){i.src=u;const d=document.getElementById('lbd');d.href=u;d.download=(st?st.name.replace(/[^\w]+/g,'_'):'foto')+'_'+pid+'.jpg'}}catch(e){toast('⚠️ '+e.message)}}
+function lbClose(){document.getElementById('lb').className='';LB=null}
+async function lbDel(){if(!LB||!confirm('Eliminare questa foto per tutti?'))return;const {sid,pid}=LB;lbClose();
+ S.itins.forEach(t=>t.stops.forEach(x=>{if(x.id==sid)x.photos=(x.photos||[]).filter(p=>p.id!=pid)}));save();draw();
+ for(const k of [pid,pid+'_t']){try{const f=await gh('/contents/photos/'+k+'.json?ref='+DB);if(f)await gh('/contents/photos/'+k+'.json',{method:'DELETE',body:JSON.stringify({message:'delete photo',sha:f.sha,branch:DB})})}catch(e){}}}
+
+/* ---------- assistente AI ---------- */
+const AIP=[['🧭 Migliora l\'itinerario','Analizza l\'itinerario attivo: tempi di guida, ordine delle tappe, notti per tappa. Proponi miglioramenti concreti e segnala tappe troppo lunghe (>6h di guida).'],
+ ['🍔 Diner e locali storici','Per ogni tappa suggerisci 2-3 diner o locali storici/iconici da provare, con piatto tipico e perché vale la pena.'],
+ ['👀 Cosa vedere','Per ogni tappa elenca le cose imperdibili (max 3) e quanto tempo servono.'],
+ ['💰 Stima budget','Stima un budget realistico per 4 persone (benzina, hotel/motel, cibo, ingressi parchi, noleggio auto) e confrontalo con le spese già inserite.'],
+ ['🆕 Proponi un itinerario','Proponi un itinerario alternativo coerente con il nostro viaggio. Alla fine includi SOLO un blocco JSON nel formato {"name":"...","stops":[{"name":"...","lat":0,"lng":0,"nights":1,"notes":"..."}]}.']];
+function aiCtx(){const t=IT(),L=legs(),tot=all().reduce((a,x)=>a+eur(x.cost,x.cur),0);
+ return `Contesto: viaggio in auto negli USA di ${S.people.length} amici (${S.people.join(', ')}).
+Itinerario attivo: "${t.name}"${t.by?' (proposto da '+t.by+')':''}
+${t.stops.map((s,i)=>`${i+1}. ${s.name}${s.arrive?' – arrivo '+s.arrive:''} – ${s.nights||0} notti${i&&L&&L[i-1]?` – ${(L[i-1].distance/1000).toFixed(0)} km/${hm(L[i-1].duration)} dalla precedente`:''}${s.notes?' – '+s.notes:''}`).join('\n')}
+Altri itinerari in valutazione: ${S.itins.filter(x=>x.id!=t.id).map(x=>x.name).join('; ')||'nessuno'}
+Hotel prenotati: ${S.hotels.filter(h=>h.name).map(h=>h.name+(h.checkin?' ('+h.checkin+')':'')).join('; ')||'nessuno'}
+Ristoranti salvati: ${S.food.filter(f=>f.name).map(f=>f.name).join('; ')||'nessuno'}
+Spese inserite finora: circa ${f(tot)}.
+Rispondi in italiano, in modo pratico e sintetico.`}
+const aiPrompt=()=>aiCtx()+'\n\nRichiesta: '+(document.getElementById('aiq').value||AIP[0][1]);
+function aiGo(w){const p=aiPrompt();try{navigator.clipboard.writeText(p)}catch(e){}
+ if(w)window.open({copilot:'https://copilot.microsoft.com/?q=',chatgpt:'https://chatgpt.com/?q=',claude:'https://claude.ai/new?q='}[w]+enc2(p),'_blank');toast('📋 Prompt copiato: se non compare già scritto, incollalo')}
+function aiImport(){const t=document.getElementById('aij').value,m=t.match(/\{[\s\S]*"stops"[\s\S]*\}/);if(!m)return toast('Nessun JSON con "stops" trovato');
+ try{const o=JSON.parse(m[0]);const it={id:nid(),name:(o.name||'Itinerario AI')+' 🤖',by:'',stops:(o.stops||[]).filter(x=>isFinite(x.lat)&&isFinite(x.lng)).map(x=>({id:nid(),name:x.name||'Tappa',lat:+x.lat,lng:+x.lng,nights:+x.nights||1,arrive:'',notes:x.notes||''}))};
+  if(!it.stops.length)throw 0;S.itins.push(it);save();openIt(it.id);go('Itinerari');toast('✅ Itinerario creato: '+it.stops.length+' tappe (verifica le coordinate)')}catch(e){toast('JSON non valido')}}
+function ai(){return `<div class="item"><b>Chiedi all'assistente</b><p class="muted">L'app prepara una domanda con tutto il contesto del viaggio (tappe, date, km, hotel, spese) e la apre nell'assistente che preferite. Non servono chiavi né costi aggiuntivi.</p>
+ <div class="chips">${AIP.map((p,i)=>`<button class="pill" onclick="document.getElementById('aiq').value=AIP[${i}][1]">${p[0]}</button>`).join('')}</div>
+ <textarea id="aiq" class="fld" placeholder="Scrivi una domanda o scegli un suggerimento qui sopra">${esc(AIP[0][1])}</textarea>
+ <div class="pills"><button class="pill k" onclick="aiGo('copilot')">Copilot ↗</button><button class="pill" style="background:#10a37f;color:#fff" onclick="aiGo('chatgpt')">ChatGPT ↗</button><button class="pill" style="background:#d97757;color:#fff" onclick="aiGo('claude')">Claude ↗</button><button class="pill" onclick="aiGo()">📋 Solo copia</button></div></div>
+ <div class="item"><b>Importa un itinerario proposto dall'AI</b><p class="muted">Usa il suggerimento “🆕 Proponi un itinerario”, poi incolla qui la risposta: l'app crea un nuovo itinerario con le tappe sulla mappa.</p>
+ <textarea id="aij" class="fld" placeholder='Incolla qui la risposta (con il blocco JSON)'></textarea><button class="btn full" style="margin-top:8px" onclick="aiImport()">Crea itinerario dalla risposta</button></div>`}
 function hotelX(h){const st=IT().stops.find(x=>x.id==h.stop)||(S.itins.flatMap(t=>t.stops).find(x=>x.id==h.stop));
  return `<div class="pills">${okUrl(h.link)?ext(h.link,'Apri prenotazione ↗'):''}${ext(bookingUrl(st?st.name:h.name,h.checkin,h.checkout),'Booking ↗','b')}</div>`}
 function moveX(r){return `<div class="pills">${okUrl(r.link)?ext(r.link,'Apri link ↗'):''}${['Volo','Auto a noleggio'].includes(r.type)?ext(skyUrl(r),r.type=='Volo'?'Cerca su Skyscanner ↗':'Noleggio su Skyscanner ↗','k'):''}</div>${r.type=='Volo'&&!(iata(r.from)&&iata(r.to))?'<div class="muted" style="margin-top:6px">Suggerimento: scrivi i codici aeroporto (es. “Roma FCO” → “Chicago ORD”) e la data per aprire direttamente la ricerca del volo.</div>':''}`}
@@ -236,7 +310,8 @@ const TABS={
  Viaggi:{c:'moves',t:'Spostamenti',f:[['type','Tipo','sel',()=>['Volo','Auto a noleggio','Treno','Bus','Taxi/Uber','Carburante','Altro'].map(x=>[x,x])],['from','Da'],['to','A'],['date','Data','date'],['detail','Dettagli / PNR','text','w'],['link','Link prenotazione / biglietto','url','w'],['cost','Costo','number'],['cur','Valuta','sel',CUR],['paidBy','Pagato da','sel',P,'w']],extra:moveX,tit:r=>(r.type||'Spostamento')+(r.from||r.to?' · '+(r.from||'')+' → '+(r.to||''):'')},
  Hotel:{c:'hotels',t:'Hotel',f:[['name','Hotel / Motel'],['stop','Tappa','sel',()=>IT().stops.map(s=>[s.id,s.name]),'w'],['checkin','Check-in','date'],['checkout','Check-out','date'],['conf','Codice prenotazione'],['link','Link prenotazione','url'],['cost','Costo','number'],['cur','Valuta','sel',CUR],['paidBy','Pagato da','sel',P,'w']],extra:hotelX},
  Spese:{c:'expenses',t:'Spese',f:[['desc','Descrizione'],['cat','Categoria','sel',()=>['Cibo','Attrazioni','Parcheggi/Pedaggi','Souvenir','Altro'].map(x=>[x,x])],['date','Data','date'],['cost','Costo','number'],['cur','Valuta','sel',CUR],['paidBy','Pagato da','sel',P,'w']]},
- Conti:{fn:conti},Altro:{fn:altro}};
+ Conti:{fn:conti},Altro:{fn:altro},
+ Ristoranti:{c:'food',t:'Ristoranti & diner',hidden:1,f:[['name','Nome'],['type','Tipo','sel',()=>['Diner','Ristorante','BBQ / Steakhouse','Tex-Mex','Fast food storico','Bar / Saloon','Colazione','Altro'].map(x=>[x,x])],['stop','Tappa','sel',()=>IT().stops.map(s=>[s.id,s.name])],['state','Stato','sel',()=>[['todo','📌 Da provare'],['done','✅ Provato']]],['rating','Voto','sel',()=>[1,2,3,4,5].map(n=>[n,'★'.repeat(n)])],['by','Consigliato da','sel',P],['link','Link (Maps, sito, recensione)','url','w'],['notes','Note / piatto da provare','text','w']],extra:foodX}};
 function inp(c,i,[k,l,t,o]){const v=col(c)[i][k]??'';
  if(t=='sel')return `<select onchange="upd('${c}',${i},'${k}',this.value)"><option value="">—</option>${o().map(([a,b])=>`<option value="${esc(a)}" ${a==v?'selected':''}>${esc(b)}</option>`).join('')}</select>`;
  return `<input type="${t||'text'}" ${t=='number'?'inputmode="decimal" step="any"':''} value="${esc(v)}" onchange="upd('${c}',${i},'${k}',this.value)">`}
@@ -245,9 +320,9 @@ function del(c,i){if(confirm('Eliminare questa voce?')){col(c).splice(i,1);save(
 function mv(i,d){const a=IT().stops,j=i+d;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];save();draw();mapDraw()}
 function add(c){const o={id:nid(),cost:0,cur:c=='moves'?'EUR':'USD',paidBy:S.people[0]};if(c=='stops'){const m=map.getCenter();Object.assign(o,{name:'Nuova tappa',lat:m.lat,lng:m.lng,nights:1})}col(c).push(o);save();draw();mapDraw();setTimeout(()=>{const v=document.getElementById('view');v.scrollTop=v.scrollHeight;const t=v.querySelectorAll('.title');t.length&&t[t.length-1].focus()},50)}
 function legTxt(i){if(!i)return '';const L=legs();if(!L||!L[i-1])return `≈ ${dist(IT().stops[i-1],IT().stops[i]).toFixed(0)} km (stima)`;const g=L[i-1];return `🚗 ${(g.distance/1000).toFixed(0)} km · ${(g.distance/1609.34).toFixed(0)} mi · ${hm(g.duration)} di guida`}
-function nav(){document.getElementById('tabs').innerHTML=Object.keys(TABS).map(t=>`<button class="${t==tab?'on':''}" onclick="go('${t}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${IC[t]}</svg>${t}</button>`).join('')}
+function nav(){document.getElementById('tabs').innerHTML=Object.keys(TABS).filter(t=>!TABS[t].hidden).map(t=>`<button class="${t==tab?'on':''}" onclick="go('${t}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${IC[t]}</svg>${t}</button>`).join('')}
 function go(t){tab=t;draw();document.getElementById('view').scrollTop=0;if(SNAP=='peek')setSnap('half')}
-function draw(){draw0();const h=document.querySelector('#view h2');document.getElementById('ttl').textContent=h?h.textContent:''}
+function draw(){draw0();const h=document.querySelector('#view h2');document.getElementById('ttl').textContent=h?h.textContent:'';loadThumbs()}
 function draw0(){nav();const T=TABS[tab],v=document.getElementById('view');if(T.fn){v.innerHTML=T.fn();return}
  const [tk,tl]=T.f[0];let h=`<h2>${T.t}</h2>${T.order?`<p class="muted">Itinerario: <b>${esc(IT().name)}</b>${IT().by?' · proposto da '+esc(IT().by):''} · <a href="#" onclick="go('Itinerari');return false">cambia</a></p>`:''}`;
  col(T.c).forEach((r,i)=>{
@@ -270,8 +345,8 @@ function conti(){const it=all(),n=S.people.length||1,tot=it.reduce((a,x)=>a+eur(
  <h3>Per categoria</h3><div class="item">${Object.entries(cat).map(([k,v])=>`<div class="row"><span>${esc(k)}</span><span>${f(v)} <span class="muted">${tot?(v/tot*100).toFixed(0):0}%</span></span></div>`).join('')||'<span class="muted">Nessuna spesa</span>'}</div>
  <h3>Saldi</h3><div class="item">${Object.entries(bal).map(([p,v])=>`<div class="row"><span>${esc(p)}</span><b style="color:${v<-.01?'var(--acc)':'var(--ok)'}">${v>=0?'+':''}${f(v)}</b></div>`).join('')}</div>
  <h3>Chi deve a chi</h3><div class="item">${tr.join('')||'<span>Tutto in pari 🎉</span>'}</div>`}
-function altro(){const S2={Checklist:check,Condivisione:sett,Guida:guida};
- return `<h2>${sub}</h2><div class="seg">${Object.keys(S2).map(k=>`<button class="${k==sub?'on':''}" onclick="sub='${k}';draw()">${k}</button>`).join('')}</div>`+S2[sub]()}
+function altro(){const S2={Checklist:check,Ristoranti:null,'Assistente AI':ai,Condivisione:sett,Guida:guida};if(!S2[sub])sub='Checklist';
+ return `<h2>${sub}</h2><div class="seg">${Object.keys(S2).map(k=>`<button class="${k==sub?'on':''}" onclick="${k=='Ristoranti'?"go('Ristoranti')":`sub='${k}';draw()`}">${k}</button>`).join('')}</div>`+S2[sub]()}
 function check(){return `<div class="item">${S.check.map((c,i)=>`<label class="chk"><input type="checkbox" ${c.done?'checked':''} onchange="S.check[${i}].done=this.checked;save()"><span>${esc(c.t)}</span><button class="ib" style="width:28px;height:28px" onclick="event.preventDefault();S.check.splice(${i},1);save();draw()">✕</button></label>`).join('')}
  <div style="display:flex;gap:8px;margin-top:10px"><input id="nc" class="fld" placeholder="Nuova voce"><button class="btn" onclick="if(nc.value){S.check.push({t:nc.value,done:false});save();draw()}">＋</button></div></div>`}
 function sett(){const ho=location.hostname.endsWith('github.io')?location.hostname.split('.')[0]:'',rp=location.pathname.split('/').filter(Boolean)[0]||'route66',on=!!KEY;
@@ -313,6 +388,10 @@ function guida(){return `<div class="guide">
 <li>Nell'app vai in <b>Altro → Condivisione → Configura la sync</b>, incolla il token, scegli la parola segreta e premi <b>Crea accesso</b>.</li>
 <li>Dopo 1–2 minuti il sito si aggiorna: chi apre il link vede la schermata di accesso. Manda il link con <b>Condividi link dell'app</b> e comunica la parola a parte.</li></ol>
 <p class="muted">Come funziona: i dati vengono salvati nel file <code>data.json</code> del ramo <code>tripdata</code> del repository, cifrati con AES-256. Restano su un ramo separato per non far ripubblicare il sito a ogni modifica. Il token è cifrato in <code>config.json</code>. L'app sincronizza da sola: salva circa 1,5 secondi dopo ogni modifica, controlla gli aggiornamenti ogni 15 secondi e unisce le modifiche fatte da più persone. Il pallino in alto indica lo stato: verde = sincronizzato, giallo = in corso, rosso = errore, grigio = solo locale.<br><b>Per bloccare l'accesso a qualcuno:</b> cambia la parola segreta (e, se vuoi, rigenera il token) da “Cambia parola segreta”.</p></div>
+<div class="item"><h3 style="margin-top:4px">📷 Foto, 🍔 locali e 🤖 assistente</h3><ul>
+<li><b>Foto:</b> in ogni tappa tocca “＋ Foto” (anche dalla fotocamera). Vengono ridimensionate, cifrate e salvate nel repository: restano anche dopo il viaggio. Toccale per vederle grandi, scaricarle o eliminarle. Serve la sync attiva.</li>
+<li><b>Ristoranti & diner:</b> da ogni tappa “＋ Aggiungi locale” oppure da Altro → Ristoranti. Puoi segnare tipo, voto, “da provare/provato” e chi l'ha consigliato. “Diner vicini ↗” cerca sulla mappa.</li>
+<li><b>Assistente AI:</b> Altro → Assistente AI prepara la domanda con tutto il contesto e la apre in Copilot, ChatGPT o Claude. Le proposte di itinerario in JSON si possono reimportare con un tocco.</li></ul></div>
 <div class="item"><h3 style="margin-top:4px">💾 Backup</h3><p>In <b>Condivisione → Esporta</b> scarichi un file JSON con tutto il viaggio; con <b>Importa</b> lo ricarichi.</p></div>
 <p class="muted" style="text-align:center">Open source: Leaflet · OpenStreetMap · CARTO · OSRM · Nominatim · dati su GitHub</p></div>`}
 function kpi(){const tot=all().reduce((a,x)=>a+eur(x.cost,x.cur),0),L=legs(),nt=IT().stops.reduce((a,s)=>a+(+s.nights||0),0);
